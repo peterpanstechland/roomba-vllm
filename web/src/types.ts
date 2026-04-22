@@ -32,3 +32,98 @@ export type TelemetryMsg =
   | { type: "status"; ts?: number; connected: boolean; mode: string }
   | { type: "error"; msg: string }
   | { type: "ack"; ok: boolean };
+
+export type VisionToken = {
+  type: "token";
+  inference_id: number;
+  text: string;
+  is_reasoning: boolean;
+};
+
+export type VisionInferenceStarted = {
+  type: "started";
+  inference_id: number;
+  frame_id: number;
+  frame_label: string | null;
+};
+
+export type VisionObservation = {
+  type: "observation";
+  inference_id: number;
+  frame_id: number;
+  model: string;
+  text: string;
+  reasoning_text: string;
+  first_token_latency_s: number | null;
+  total_latency_s: number;
+  chunk_count: number;
+  finish_reason: string | null;
+};
+
+export type VisionStats = {
+  type: "stats";
+  submitted: number;
+  processed: number;
+  dropped: number;
+  failed: number;
+  drop_rate: number;
+  in_flight: boolean;
+  last_first_token_latency_s: number | null;
+  last_total_latency_s: number | null;
+  fps_target: number;
+  source_kind: string;
+};
+
+export type VisionMsg =
+  | VisionToken
+  | VisionInferenceStarted
+  | VisionObservation
+  | VisionStats;
+
+export type AgentStepStarted = {
+  type: "step_started";
+  step_id: number;
+  ts: number;
+  frame_id: number | null;
+  frame_label: string | null;
+  trigger: "manual" | "periodic";
+  attempt: number;
+};
+
+export type AgentToolCall = {
+  type: "tool_call";
+  step_id: number;
+  ts: number;
+  name: string;
+  arguments: Record<string, unknown>;
+  valid: boolean;
+  validation_error: string | null;
+  parse_error: string | null;
+};
+
+export type AgentStepDone = {
+  type: "step_done";
+  step_id: number;
+  ts: number;
+  duration_s: number;
+  model: string;
+  attempts: number;
+  tool_call_count: number;
+  valid_tool_call_count: number;
+  finish_reason: string | null;
+  ok: boolean;
+};
+
+export type AgentStepFailed = {
+  type: "step_failed";
+  step_id: number;
+  ts: number;
+  duration_s: number;
+  error: string;
+};
+
+export type AgentEvent =
+  | AgentStepStarted
+  | AgentToolCall
+  | AgentStepDone
+  | AgentStepFailed;

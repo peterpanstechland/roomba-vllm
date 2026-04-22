@@ -33,6 +33,18 @@ uv run python -m roomba_driver beep
 uv run uvicorn gateway.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
+For non-`--reload` runs (i.e. anything that opens a real V4L2 camera via the
+perception subsystem), pass a finite graceful-shutdown timeout so SIGTERM
+actually releases the camera even when a browser is still polling:
+
+```powershell
+uv run uvicorn gateway.main:app --host 127.0.0.1 --port 8000 \
+    --timeout-graceful-shutdown 5
+```
+
+Without it uvicorn waits indefinitely for keep-alive HTTP connections to
+drain and the lifespan teardown never runs.
+
 ### 2) Web UI
 
 ```powershell

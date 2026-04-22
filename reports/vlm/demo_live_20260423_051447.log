@@ -1,0 +1,72 @@
+demo-live: fps=5.0 duration=25.0s frames will be drawn from 3 fixture(s)
+'>>> ' = streaming tokens, '<<< ' = inference done, '.' = dropped frame
+
+
+[frame 001 -> ocr_card.png] ACCEPTED.......2026-04-23 05:14:50,408 INFO httpx: HTTP Request: POST http://127.0.0.1:11434/v1/chat/completions "HTTP/1.1 200 OK"
+
+>>> Here'.s a thinking process to. arrive at the desired response:.
+
+1.  **.Analyze the Request:**.
+    *   **Role.:** Household patrol assistant..
+    *   **Task.:** Briefly describe the scene. and list any concerns (.untidy items, hazards,. missing things)..
+    *   **Input:**. An image containing a ".Shopping list" and some surrounding. text
+<<< done [model=gemma4:e2b ftl=1.72s total=4.61s chunks=66]
+
+[frame 024 -> ocr_card.png] ACCEPTED...2026-04-23 05:14:54,188 INFO httpx: HTTP Request: POST http://127.0.0.1:11434/v1/chat/completions "HTTP/1.1 200 OK"
+
+>>> Here's. a thinking process to arrive at. the desired response:.
+
+1.  **Analyze. the Request:**.
+    *   **Role:** Household. patrol assistant..
+    *   **Task:**. Briefly describe the scene and list. any concerns (untidy. items, hazards, missing. things).
+    *.   **Input:** An image. containing a "Shopping list." (the text provided
+<<< done [model=gemma4:e2b ftl=0.71s total=3.59s chunks=66]
+
+[frame 042 -> hazard_scene.png] ACCEPTED......2026-04-23 05:14:58,440 INFO httpx: HTTP Request: POST http://127.0.0.1:11434/v1/chat/completions "HTTP/1.1 200 OK"
+
+>>> Here'.s a thinking process to. arrive at the suggested response.:
+
+1.  **.Analyze the Request:**.
+    *   **Role.:** Household patrol assistant..
+    *   **Task.:** Briefly describe the scene. and list any concerns (.untidy items, hazards,. missing things)..
+    *   **Input Image./Text:** The user. provided an image containing the word. "
+<<< done [model=gemma4:e2b ftl=1.34s total=4.24s chunks=66]
+
+[frame 064 -> living_room.png] ACCEPTED......2026-04-23 05:15:02,856 INFO httpx: HTTP Request: POST http://127.0.0.1:11434/v1/chat/completions "HTTP/1.1 200 OK"
+
+>>> Here'.s a thinking process to. arrive at the suggested response.:
+
+1.  **.Analyze the Request:**.
+    *   **Role.:** Household patrol assistant..
+    *   **Task.:** Briefly describe the scene. and list any concerns (.untidy items, hazards,. missing things)..
+    *   **Input:**. An image (or description. of an image) showing a. floor
+<<< done [model=gemma4:e2b ftl=1.34s total=4.24s chunks=66]
+
+[frame 086 -> hazard_scene.png] ACCEPTED......2026-04-23 05:15:07,271 INFO httpx: HTTP Request: POST http://127.0.0.1:11434/v1/chat/completions "HTTP/1.1 200 OK"
+
+>>> Here'.s a thinking process to. arrive at the suggested response:.
+
+1.  **.Analyze the Request:**.
+    *   **Role.:** Household patrol assistant..
+    *   **Task.:** Briefly describe the scene. and list any concerns (unt.idy items, hazards,. missing things)..
+    *   **Input Image./Text:** The user provided. an image and the text. "
+<<< done [model=gemma4:e2b ftl=1.34s total=4.24s chunks=66]
+
+[frame 108 -> living_room.png] ACCEPTED......2026-04-23 05:15:11,695 INFO httpx: HTTP Request: POST http://127.0.0.1:11434/v1/chat/completions "HTTP/1.1 200 OK"
+
+>>> Here'.s a thinking process to. arrive at the suggested response.:
+
+1.  **.Analyze the Request:**.
+    *   **Role.:** Household patrol assistant..
+    *   **Task.:** Briefly describe the scene. and list any concerns (.untidy items, hazards, missing things).
+    *   **Input:** An image (or a description of an image/layout)
+<<< done [model=gemma4:e2b ftl=1.35s total=4.24s chunks=66]
+
+
+=== session stats ===
+  submitted : 124
+  processed : 6
+  dropped   : 118 (95.2%)
+  failed    : 0
+  last FTL  : 1.35s
+  last total: 4.24s
