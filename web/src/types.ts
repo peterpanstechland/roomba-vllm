@@ -127,3 +127,60 @@ export type AgentEvent =
   | AgentToolCall
   | AgentStepDone
   | AgentStepFailed;
+
+export type PairingState =
+  | "idle"
+  | "scanning"
+  | "enrolling"
+  | "success"
+  | "failed";
+
+export type PairingErrorCode =
+  | "QR_NOT_JSON"
+  | "QR_PROTOCOL_TOO_NEW"
+  | "QR_FIELD_MISSING"
+  | "QR_EXPIRED"
+  | "DEVICE_RUNTIME_UNREACHABLE"
+  | "DEVICE_RUNTIME_REJECTED"
+  | "ENROLL_TIMEOUT"
+  | "BASE_URL_UNKNOWN"
+  | "FINGERPRINT_UNKNOWN"
+  | "ENROLL_REJECTED"
+  | "CONFIG_WRITE_FAILED"
+  | "CONFIG_INVALID"
+  | "UNEXPECTED_ERROR"
+  | "SESSION_EXPIRED"
+  | "SESSION_CANCELLED";
+
+export type PairingErrorPayload = {
+  code: PairingErrorCode;
+  message: string;
+};
+
+export type PairingSuccessPayload = {
+  deviceId: string;
+  familyId: string;
+  mqttBrokerUrl: string | null;
+  mqttClientId: string | null;
+  restartScheduled: boolean;
+};
+
+export type PairingStatus = {
+  type: "status";
+  state: PairingState;
+  sessionId: string | null;
+  startedAt: number | null;
+  expiresAt: number | null;
+  jobId: string | null;
+  error: PairingErrorPayload | null;
+  result: PairingSuccessPayload | null;
+};
+
+export type PairingLog = {
+  type: "log";
+  ts: number;
+  level: "info" | "warn" | "error";
+  message: string;
+};
+
+export type PairingEvent = PairingStatus | PairingLog;

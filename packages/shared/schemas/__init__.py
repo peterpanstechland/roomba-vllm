@@ -6,6 +6,15 @@ from shared.schemas.agent import (
     AgentToolCall,
 )
 from shared.schemas.command import ControlMessage, parse_control_message
+from shared.schemas.pairing import (
+    PairingError,
+    PairingErrorCode,
+    PairingEvent,
+    PairingLog,
+    PairingState,
+    PairingStatus,
+    PairingSuccess,
+)
 from shared.schemas.telemetry import SensorPacket0, TelemetryMessage
 from shared.schemas.vision import (
     VisionInferenceStarted,
@@ -22,6 +31,13 @@ __all__ = [
     "AgentStepStarted",
     "AgentToolCall",
     "ControlMessage",
+    "PairingError",
+    "PairingErrorCode",
+    "PairingEvent",
+    "PairingLog",
+    "PairingState",
+    "PairingStatus",
+    "PairingSuccess",
     "SensorPacket0",
     "TelemetryMessage",
     "VisionInferenceStarted",

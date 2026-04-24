@@ -9,6 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from gateway.agent import init_host as init_agent_host
 from gateway.agent import router as agent_router
 from gateway.deps import driver
+from gateway.pairing import init_host as init_pairing_host
+from gateway.pairing import router as pairing_router
 from gateway.perception_host import init_host as init_perception_host
 from gateway.serial_api import router as serial_router
 from gateway.settings import GatewaySettings
@@ -16,6 +18,7 @@ from gateway.vision import init_host as init_vision_host
 from gateway.vision import router as vision_router
 from gateway.webrtc import router as webrtc_router
 from gateway.ws import router as ws_router
+from pairing import PairingSettings
 from roomba_driver.settings import RoombaSettings
 
 logging.basicConfig(level=logging.INFO)
@@ -24,6 +27,8 @@ _gateway_settings = GatewaySettings()
 _perception_host = init_perception_host()
 _vision_host = init_vision_host(_gateway_settings, perception=_perception_host)
 _agent_host = init_agent_host(_gateway_settings)
+_pairing_settings = PairingSettings()
+_pairing_host = init_pairing_host(_pairing_settings, perception=_perception_host)
 
 
 @asynccontextmanager
@@ -51,7 +56,15 @@ async def lifespan(_: FastAPI):
         await _agent_host.start()
     except Exception:
         logger.exception("agent host failed to start")
+    try:
+        await _pairing_host.start()
+    except Exception:
+        logger.exception("pairing host failed to start")
     yield
+    try:
+        await _pairing_host.stop()
+    except Exception:
+        logger.exception("pairing host stop failed")
     try:
         await _agent_host.stop()
     except Exception:
@@ -83,6 +96,7 @@ app.include_router(serial_router)
 app.include_router(vision_router)
 app.include_router(agent_router)
 app.include_router(webrtc_router)
+app.include_router(pairing_router)
 
 
 @app.get("/health")
@@ -95,4 +109,5 @@ async def health() -> dict:
         "perception_enabled": _perception_host.started,
         "vision_enabled": _vision_host.worker is not None,
         "agent_enabled": _agent_host.service is not None,
+        "pairing_enabled": _pairing_host.settings.enabled,
     }
