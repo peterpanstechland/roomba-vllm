@@ -7,14 +7,16 @@ import { Console } from "./components/Console";
 import { Joystick } from "./components/Joystick";
 import { ModeBar } from "./components/ModeBar";
 import { MotorsBar } from "./components/MotorsBar";
+import { PairingPanel } from "./components/PairingPanel";
 import { SensorPanel } from "./components/SensorPanel";
 import { SerialPortPicker } from "./components/SerialPortPicker";
 import { VideoPanel } from "./components/VideoPanel";
 import { VisionPanel } from "./components/VisionPanel";
 import { useAgentStore } from "./stores/agent";
+import { usePairingStore } from "./stores/pairing";
 import { useRobotStore } from "./stores/robot";
 import { useVisionStore } from "./stores/vision";
-import type { AgentEvent, TelemetryMsg, VisionMsg } from "./types";
+import type { AgentEvent, PairingEvent, TelemetryMsg, VisionMsg } from "./types";
 
 function readyLabel(state: ReadyState): string {
   switch (state) {
@@ -44,6 +46,7 @@ export default function App() {
   const ingestVision = useVisionStore((s) => s.ingest);
   const ingestAgent = useAgentStore((s) => s.ingest);
   const setAgentTriggering = useAgentStore((s) => s.setTriggering);
+  const ingestPairing = usePairingStore((s) => s.ingest);
 
   const [maxMmS, setMaxMmS] = useState(350);
 
@@ -138,6 +141,24 @@ export default function App() {
     onMessage: onAgentMessage,
   });
 
+  const onPairingMessage = useCallback(
+    (evt: MessageEvent) => {
+      try {
+        const msg = JSON.parse(String(evt.data)) as PairingEvent;
+        ingestPairing(msg);
+      } catch {
+        // ignore malformed
+      }
+    },
+    [ingestPairing],
+  );
+
+  const { readyState: pairingReady } = useWebSocket(wsUrl("/ws/pair/events"), {
+    shouldReconnect: () => true,
+    reconnectInterval: 1000,
+    onMessage: onPairingMessage,
+  });
+
   const sendControl = useCallback(
     (msg: Record<string, unknown>) => {
       sendControlRaw(JSON.stringify(msg));
@@ -171,6 +192,11 @@ export default function App() {
               {status ? `${status.mode} (${status.connected ? "serial OK" : "no serial"})` : "unknown"}
             </span>
           </div>
+        </div>
+
+        <div className="rounded-md border border-cyan-900/50 bg-gray-950/40 p-4">
+          <div className="mb-2 text-xs font-bold tracking-wider text-cyan-300">PAIRING</div>
+          <PairingPanel readyState={pairingReady} />
         </div>
 
         <SerialPortPicker />

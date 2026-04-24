@@ -10,21 +10,24 @@ a ``MediaRelay`` so any number of WebRTC peers can subscribe to one source.
 Frame routing
 -------------
 
-Each captured frame is pushed to **two** consumers in parallel:
+Each captured frame is pushed to up to **three** consumers in parallel:
 
 1. ``CameraVideoTrack`` — feeds the WebRTC relay; runs at the camera's native
    framerate.
 2. ``CameraFrameSource`` (the VLM adapter) — keeps the latest snapshot for
    ``VisionWorker`` to pull at its slower cadence.
+3. An optional :class:`FrameConsumer` registered at runtime (currently used
+   by :mod:`pairing` for the QR-code scanner). Attached only while a session
+   is live, so the decode thread isn't running when nobody's pairing.
 
-Both consumers do "latest wins": no backlog, no growing latency.
+All consumers do "latest wins": no backlog, no growing latency.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from aiortc import RTCPeerConnection
 from aiortc.contrib.media import MediaRelay
@@ -42,6 +45,18 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+class FrameConsumer(Protocol):
+    """Duck-typed contract for :meth:`PerceptionHost.attach_frame_consumer`.
+
+    Implementations must be non-blocking (``_dispatch`` runs on the perception
+    pump task) and should do latest-wins buffering if they need to do any real
+    work — see ``perception.frame_source_adapter.CameraFrameSource`` or
+    ``pairing.frame_consumer.PairingFrameConsumer`` for reference patterns.
+    """
+
+    def publish(self, cf: CameraFrame) -> None: ...
+
+
 class PerceptionHost:
     """One camera, many consumers (WebRTC peers + VLM)."""
 
@@ -53,6 +68,7 @@ class PerceptionHost:
         self._adapter: CameraFrameSource | None = None
         self._pump_task: asyncio.Task[None] | None = None
         self._peer_connections: set[RTCPeerConnection] = set()
+        self._extra_consumer: FrameConsumer | None = None
 
     @property
     def settings(self) -> PerceptionSettings:
@@ -162,6 +178,23 @@ class PerceptionHost:
             self._track.push(cf)
         if self._adapter is not None:
             self._adapter.publish(cf)
+        extra = self._extra_consumer
+        if extra is not None:
+            extra.publish(cf)
+
+    def attach_frame_consumer(self, consumer: FrameConsumer) -> None:
+        """Wire an extra latest-wins consumer into the dispatch fan-out.
+
+        Only one extra slot exists today (used by pairing). Re-attaching
+        silently replaces the previous consumer — callers that share the
+        slot must coordinate (e.g. ensure the pairing session is the only
+        live user). Safe to call before or after :meth:`start`.
+        """
+        self._extra_consumer = consumer
+
+    def detach_frame_consumer(self) -> None:
+        """Remove whichever extra consumer is currently attached. Idempotent."""
+        self._extra_consumer = None
 
     def subscribe_track(self) -> "MediaStreamTrack":
         """Return a relay-multiplexed clone of the camera track for one PC."""
