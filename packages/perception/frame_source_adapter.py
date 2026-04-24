@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import time
 from collections.abc import AsyncIterator
 
 from perception.camera import CameraFrame
@@ -46,6 +45,42 @@ class CameraFrameSource(FrameSource):
             return
         self._latest = cf
         self._event.set()
+
+    async def peek_latest(self, *, timeout_s: float = 5.0) -> Frame | None:
+        """Non-consuming single-frame grab; waits up to ``timeout_s`` for the
+        first frame if the pump hasn't produced one yet.
+
+        Returns ``None`` on timeout (pump down / camera not started) so the
+        caller can surface a typed error instead of relying on exception
+        classes across async boundaries. Safe to call concurrently with the
+        :meth:`frames` generator — we only read ``_latest``, never clear it.
+
+        Intended for one-shot consumers (the butler evaluator's keyframe
+        capture). The high-rate path should keep using :meth:`frames`.
+        """
+        if self._closed:
+            return None
+        if self._latest is None:
+            try:
+                await asyncio.wait_for(self._event.wait(), timeout=timeout_s)
+            except TimeoutError:
+                return None
+            if self._closed:
+                return None
+        cf = self._latest
+        if cf is None:
+            return None
+        try:
+            pil = cf.av_frame.to_image()
+        except Exception:  # noqa: BLE001 — a corrupt decode shouldn't kill the caller
+            logger.warning("CameraFrameSource.peek_latest: to_image failed")
+            return None
+        return Frame(
+            id=0,
+            image=pil,
+            label=self._kind_label,
+            monotonic_ts=cf.monotonic_ts,
+        )
 
     async def aclose(self) -> None:
         self._closed = True
