@@ -6,8 +6,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from butler_evaluator import ButlerEvaluatorSettings
+
 from gateway.agent import init_host as init_agent_host
 from gateway.agent import router as agent_router
+from gateway.butler_ipc import init_host as init_butler_host
+from gateway.butler_ipc import router as butler_ipc_router
 from gateway.deps import driver
 from gateway.perception_host import init_host as init_perception_host
 from gateway.serial_api import router as serial_router
@@ -24,6 +28,10 @@ _gateway_settings = GatewaySettings()
 _perception_host = init_perception_host()
 _vision_host = init_vision_host(_gateway_settings, perception=_perception_host)
 _agent_host = init_agent_host(_gateway_settings)
+_butler_host = init_butler_host(
+    ButlerEvaluatorSettings(),
+    perception=_perception_host,
+)
 
 
 @asynccontextmanager
@@ -51,7 +59,15 @@ async def lifespan(_: FastAPI):
         await _agent_host.start()
     except Exception:
         logger.exception("agent host failed to start")
+    try:
+        await _butler_host.start()
+    except Exception:
+        logger.exception("butler evaluator host failed to start")
     yield
+    try:
+        await _butler_host.stop()
+    except Exception:
+        logger.exception("butler evaluator host stop failed")
     try:
         await _agent_host.stop()
     except Exception:
@@ -83,6 +99,7 @@ app.include_router(serial_router)
 app.include_router(vision_router)
 app.include_router(agent_router)
 app.include_router(webrtc_router)
+app.include_router(butler_ipc_router)
 
 
 @app.get("/health")
@@ -95,4 +112,6 @@ async def health() -> dict:
         "perception_enabled": _perception_host.started,
         "vision_enabled": _vision_host.worker is not None,
         "agent_enabled": _agent_host.service is not None,
+        "butler_evaluator_enabled": _butler_host.settings.enabled,
+        "butler_evaluator_active": _butler_host.service.active_count,
     }
